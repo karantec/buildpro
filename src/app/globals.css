@@ -1,0 +1,45 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html { -webkit-text-size-adjust: 100%; }
+  body { @apply bg-slate-100 text-slate-800 antialiased; }
+  h1, h2, h3 { @apply tracking-tight; }
+  input[type='number']::-webkit-inner-spin-button,
+  input[type='number']::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+  input[type='number'] { -moz-appearance: textfield; }
+}
+
+@layer components {
+  .card { @apply rounded-xl border border-slate-200 bg-white shadow-sm; }
+
+  .btn { @apply inline-flex items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-sm font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500/50 disabled:cursor-not-allowed disabled:opacity-50; }
+  .btn-primary { @apply btn bg-amber-500 text-slate-950 shadow-sm hover:bg-amber-400; }
+  .btn-dark { @apply btn bg-slate-900 text-white hover:bg-slate-700; }
+  .btn-ghost { @apply btn border border-slate-300 bg-white text-slate-700 hover:bg-slate-50; }
+  .btn-sm { @apply px-2.5 py-1.5 text-xs; }
+  .link-danger { @apply text-xs font-medium text-red-600 hover:text-red-700 hover:underline disabled:opacity-50; }
+  .link { @apply font-medium text-amber-700 hover:text-amber-800 hover:underline; }
+
+  .input { @apply w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-500/20 read-only:bg-slate-50; }
+  .label { @apply mb-1 block text-[11px] font-semibold uppercase tracking-wide text-slate-500; }
+
+  .tbl { @apply w-full text-sm; }
+  .tbl th { @apply whitespace-nowrap bg-slate-50 px-3 py-2.5 text-left text-[11px] font-semibold uppercase tracking-wide text-slate-500; }
+  .tbl td { @apply border-t border-slate-100 px-3 py-2.5 align-middle; }
+  .tbl tbody tr:hover td { @apply bg-amber-50/40; }
+  .tbl tfoot td { @apply border-t-2 border-slate-200 bg-slate-50 font-semibold; }
+  .num { @apply text-right tabular-nums; }
+
+  .badge { @apply inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold; }
+  .alert-error { @apply rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700; }
+  .alert-ok { @apply rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-700; }
+  .alert-warn { @apply rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800; }
+}
+
+@media print {
+  .no-print { display: none !important; }
+  body { background: white !important; }
+  @page { size: A4; margin: 12mm; }
+}
