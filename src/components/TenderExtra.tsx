@@ -4,7 +4,6 @@ import { useState } from "react";
 import {
   MEMO_DEFAULTS,
   PAYMENT_DURATIONS,
-  QUALIFICATIONS,
   RATE_TYPES,
   memoOfPayment,
   tenderValue,
@@ -37,6 +36,126 @@ const H = ({ children }: { children: React.ReactNode }) => (
   <h3 className="mb-3 mt-6 text-sm font-semibold text-slate-700">{children}</h3>
 );
 
+// Qualification choices, each with its own colour (full class names so Tailwind keeps them).
+const QUAL = [
+  {
+    value: "Pending",
+    label: "Pending",
+    on: "border-slate-600 bg-slate-600 text-white",
+    off: "border-slate-300 bg-white text-slate-600 hover:bg-slate-50",
+  },
+  {
+    value: "LOE",
+    label: "LOE (Letter of Extension)",
+    on: "border-emerald-600 bg-emerald-600 text-white",
+    off: "border-emerald-300 bg-emerald-50 text-emerald-700 hover:bg-emerald-100",
+  },
+  {
+    value: "Disqualified",
+    label: "Disqualified",
+    on: "border-red-600 bg-red-600 text-white",
+    off: "border-red-300 bg-red-50 text-red-700 hover:bg-red-100",
+  },
+] as const;
+
+/** Same layout for EMD and APG; only the colour differs so the two are easy to tell apart. */
+function MoneyCard({
+  tone,
+  title,
+  sub,
+  p,
+  t,
+  amountDefault,
+}: {
+  tone: "emd" | "apg";
+  title: string;
+  sub: string;
+  p: string;
+  t?: any;
+  amountDefault: number;
+}) {
+  const c =
+    tone === "emd"
+      ? {
+          box: "border-amber-300 bg-amber-50/60",
+          chip: "bg-amber-500 text-white",
+          ttl: "text-amber-900",
+        }
+      : {
+          box: "border-sky-300 bg-sky-50/60",
+          chip: "bg-sky-600 text-white",
+          ttl: "text-sky-900",
+        };
+  return (
+    <div className={`rounded-xl border-2 p-4 ${c.box}`}>
+      <div className="mb-3 flex items-center gap-2">
+        <span className={`rounded-md px-2 py-0.5 text-xs font-bold ${c.chip}`}>
+          {p.toUpperCase()}
+        </span>
+        <span className={`text-sm font-semibold ${c.ttl}`}>{title}</span>
+        <span className="text-xs text-slate-500">{sub}</span>
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <F label={`${p.toUpperCase()} amount (₹)`}>
+          <input
+            name={`${p}_amount`}
+            type="number"
+            min={0}
+            step="any"
+            className={inp}
+            defaultValue={amountDefault}
+          />
+        </F>
+        <F label={`${p.toUpperCase()} mode`}>
+          <select
+            name={`${p}_mode`}
+            className={inp}
+            defaultValue={t?.[`${p}_mode`] ?? ""}
+          >
+            <option value="">—</option>
+            {PAYMENT_MODES.map((x: string) => (
+              <option key={x} value={x}>
+                {x}
+              </option>
+            ))}
+          </select>
+        </F>
+        <F label={`${p.toUpperCase()} reference (DD / UTR / BG no.)`}>
+          <input
+            name={`${p}_ref`}
+            className={inp}
+            defaultValue={t?.[`${p}_ref`] ?? ""}
+          />
+        </F>
+        <F label={`${p.toUpperCase()} paid on`}>
+          <input
+            name={`${p}_date`}
+            type="date"
+            className={inp}
+            defaultValue={t?.[`${p}_date`] ?? ""}
+          />
+        </F>
+        <F label={`${p.toUpperCase()} status`}>
+          <select
+            name={`${p}_status`}
+            className={inp}
+            defaultValue={
+              t?.[`${p}_status`] &&
+              !["None", "Refunded"].includes(t[`${p}_status`])
+                ? t[`${p}_status`]
+                : "Paid"
+            }
+          >
+            {["Paid", "Adjusted", "Forfeited"].map((s) => (
+              <option key={s}>{s}</option>
+            ))}
+          </select>
+        </F>
+      </div>
+    </div>
+  );
+}
+
 export default function TenderExtra({ t }: { t?: any }) {
   const [est, setEst] = useState(String(t?.estimated_cost ?? 0));
   const [rateType, setRateType] = useState<string>(t?.rate_type ?? "At Par");
@@ -56,6 +175,7 @@ export default function TenderExtra({ t }: { t?: any }) {
   const setM =
     (k: keyof typeof memo) => (e: React.ChangeEvent<HTMLInputElement>) =>
       setMemo((s) => ({ ...s, [k]: e.target.value }));
+  const [ext, setExt] = useState(String(t?.extension_time_amount ?? 0));
 
   const dq = qual === "Disqualified";
   const value = tenderValue(n(est), rateType, n(ratePct));
@@ -71,24 +191,75 @@ export default function TenderExtra({ t }: { t?: any }) {
 
   return (
     <>
-      <H>Tender agency</H>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <F label=" agency name">
-          <input
-            name="agency_name"
-            className={inp}
-            defaultValue={t?.agency_name ?? ""}
-          />
-        </F>
-        <F label=" agency address">
-          <textarea
-            name="agency_address"
-            rows={2}
-            className={inp}
-            defaultValue={t?.agency_address ?? ""}
-          />
-        </F>
+      <H>Qualification</H>
+      <div
+        className="flex flex-wrap gap-2"
+        role="radiogroup"
+        aria-label="Qualification"
+      >
+        {QUAL.map((q) => (
+          <label
+            key={q.value}
+            className={`cursor-pointer rounded-full border-2 px-4 py-1.5 text-sm font-semibold transition ${qual === q.value ? q.on : q.off}`}
+          >
+            <input
+              type="radio"
+              name="qualification"
+              value={q.value}
+              checked={qual === q.value}
+              onChange={() => setQual(q.value)}
+              className="sr-only"
+            />
+            {q.label}
+          </label>
+        ))}
       </div>
+      {qual === "LOE" && (
+        <div className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <F label="LOE value (₹)">
+            <input
+              name="loe_value"
+              type="number"
+              min={0}
+              step="any"
+              required
+              className={inp}
+              defaultValue={t?.loe_value ?? 0}
+            />
+          </F>
+          <p className="self-end pb-2 text-xs text-emerald-700 sm:col-span-2">
+            Qualified with LOE: refund of the security money is not possible.
+          </p>
+        </div>
+      )}
+      {dq && (
+        <div className="mt-3 rounded-xl border-2 border-red-200 bg-red-50/60 p-4">
+          <p className="mb-3 text-xs text-red-700">
+            Disqualified: the security money can be refunded. Enter the refund
+            amount and date.
+          </p>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <F label="Refund amount (₹)">
+              <input
+                name="refund_amount"
+                type="number"
+                min={0}
+                step="any"
+                className={inp}
+                defaultValue={t?.refund_amount ?? 0}
+              />
+            </F>
+            <F label="Refund date">
+              <input
+                name="refund_date"
+                type="date"
+                className={inp}
+                defaultValue={t?.refund_date ?? ""}
+              />
+            </F>
+          </div>
+        </div>
+      )}
 
       <H>Rate and estimated cost</H>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -141,155 +312,29 @@ export default function TenderExtra({ t }: { t?: any }) {
         </div>
       </div>
 
-      <H>Security money, agreement and performance security</H>
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <F label="EMD / security money (₹)">
-          <input
-            name="emd_amount"
-            type="number"
-            min={0}
-            step="any"
-            className={inp}
-            defaultValue={t?.emd_amount ?? 0}
-          />
-        </F>
-        <F label="EMD mode">
-          <select
-            name="emd_mode"
-            className={inp}
-            defaultValue={t?.emd_mode ?? ""}
-          >
-            <option value="">—</option>
-            {PAYMENT_MODES.map((x: string) => (
-              <option key={x} value={x}>
-                {x}
-              </option>
-            ))}
-          </select>
-        </F>
-        <F label="EMD reference (DD / UTR / BG no.)">
-          <input
-            name="emd_ref"
-            className={inp}
-            defaultValue={t?.emd_ref ?? ""}
-          />
-        </F>
-        <F label="EMD paid on">
-          <input
-            name="emd_date"
-            type="date"
-            className={inp}
-            defaultValue={t?.emd_date ?? ""}
-          />
-        </F>
+      <H>EMD and APG</H>
+      <div className={`grid gap-4 ${dq ? "" : "lg:grid-cols-2"}`}>
+        <MoneyCard
+          tone="emd"
+          title="Earnest Money Deposit"
+          sub="(security money)"
+          p="emd"
+          t={t}
+          amountDefault={t?.emd_amount ?? 0}
+        />
         {!dq && (
-          <F label="EMD status">
-            <select
-              name="emd_status"
-              className={inp}
-              defaultValue={
-                t?.emd_status &&
-                t.emd_status !== "None" &&
-                t.emd_status !== "Refunded"
-                  ? t.emd_status
-                  : "Paid"
-              }
-            >
-              {["Paid", "Adjusted", "Forfeited"].map((s) => (
-                <option key={s}>{s}</option>
-              ))}
-            </select>
-          </F>
-        )}
-        {!dq && (
-          <>
-            <F label="Agreement amount (₹)">
-              <input
-                name="agreement_amount"
-                type="number"
-                min={0}
-                step="any"
-                className={inp}
-                defaultValue={t?.agreement_amount ?? 0}
-              />
-            </F>
-            <F label="Additional performance security (₹)">
-              <input
-                name="additional_performance_security"
-                type="number"
-                min={0}
-                step="any"
-                className={inp}
-                defaultValue={t?.additional_performance_security ?? 0}
-              />
-            </F>
-          </>
+          <MoneyCard
+            tone="apg"
+            title="Additional Performance Security"
+            sub="(APG)"
+            p="apg"
+            t={t}
+            amountDefault={
+              t?.apg_amount ?? t?.additional_performance_security ?? 0
+            }
+          />
         )}
       </div>
-
-      <H>Qualification</H>
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <F label="Result">
-          <select
-            name="qualification"
-            className={inp}
-            value={qual}
-            onChange={(e) => setQual(e.target.value)}
-          >
-            {QUALIFICATIONS.map((q) => (
-              <option key={q.value} value={q.value}>
-                {q.label}
-              </option>
-            ))}
-          </select>
-        </F>
-        {qual === "LOE" && (
-          <F label="LOE value (₹)">
-            <input
-              name="loe_value"
-              type="number"
-              min={0}
-              step="any"
-              required
-              className={inp}
-              defaultValue={t?.loe_value ?? 0}
-            />
-          </F>
-        )}
-        {qual === "Disqualified" && (
-          <>
-            <F label="Refund amount (₹)">
-              <input
-                name="refund_amount"
-                type="number"
-                min={0}
-                step="any"
-                className={inp}
-                defaultValue={t?.refund_amount ?? 0}
-              />
-            </F>
-            <F label="Refund date">
-              <input
-                name="refund_date"
-                type="date"
-                className={inp}
-                defaultValue={t?.refund_date ?? ""}
-              />
-            </F>
-          </>
-        )}
-      </div>
-      {qual === "LOE" && (
-        <p className="mt-2 text-xs text-amber-700">
-          Qualified with LOE: refund of the security money is not possible.
-        </p>
-      )}
-      {qual === "Disqualified" && (
-        <p className="mt-2 text-xs text-slate-500">
-          Disqualified: the security money can be refunded. Enter the refund
-          amount and date.
-        </p>
-      )}
 
       {!dq && (
         <>
@@ -341,36 +386,70 @@ export default function TenderExtra({ t }: { t?: any }) {
           </div>
 
           <H>Settlement</H>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <F label="Settlement date">
+          <div className="mb-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <F label="Settlement name">
               <input
-                name="settlement_date"
-                type="date"
+                name="settlement_name"
                 className={inp}
-                defaultValue={t?.settlement_date ?? ""}
+                defaultValue={t?.settlement_name ?? ""}
               />
             </F>
-            <F label="Settlement amount (₹)">
-              <input
-                name="settlement_amount"
-                type="number"
-                min={0}
-                step="any"
-                className={inp}
-                defaultValue={t?.settlement_amount ?? 0}
-              />
-            </F>
-            <F label="MB Book amount (₹)">
-              <input
-                name="mb_book_amount"
-                type="number"
-                min={0}
-                step="any"
-                className={inp}
-                value={mb}
-                onChange={(e) => setMb(e.target.value)}
-              />
-            </F>
+          </div>
+          <div className="grid gap-4 lg:grid-cols-2">
+            <div className="rounded-xl border-2 border-amber-300 bg-amber-50/60 p-4">
+              <div className="mb-3 text-sm font-semibold text-amber-900">
+                Settlement (EMD)
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <F label="Settlement date (EMD)">
+                  <input
+                    name="emd_settlement_date"
+                    type="date"
+                    className={inp}
+                    defaultValue={
+                      t?.emd_settlement_date ?? t?.settlement_date ?? ""
+                    }
+                  />
+                </F>
+                <F label="Settlement amount (EMD) (₹)">
+                  <input
+                    name="emd_settlement_amount"
+                    type="number"
+                    min={0}
+                    step="any"
+                    className={inp}
+                    defaultValue={
+                      t?.emd_settlement_amount ?? t?.settlement_amount ?? 0
+                    }
+                  />
+                </F>
+              </div>
+            </div>
+            <div className="rounded-xl border-2 border-sky-300 bg-sky-50/60 p-4">
+              <div className="mb-3 text-sm font-semibold text-sky-900">
+                Settlement (APG)
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <F label="Settlement date (APG)">
+                  <input
+                    name="apg_settlement_date"
+                    type="date"
+                    className={inp}
+                    defaultValue={t?.apg_settlement_date ?? ""}
+                  />
+                </F>
+                <F label="Settlement amount (APG) (₹)">
+                  <input
+                    name="apg_settlement_amount"
+                    type="number"
+                    min={0}
+                    step="any"
+                    className={inp}
+                    defaultValue={t?.apg_settlement_amount ?? 0}
+                  />
+                </F>
+              </div>
+            </div>
           </div>
 
           <H>
@@ -389,6 +468,23 @@ export default function TenderExtra({ t }: { t?: any }) {
                 </tr>
               </thead>
               <tbody>
+                <tr className="bg-slate-50 font-semibold">
+                  <td className="px-3 py-2">MB Book amount (₹)</td>
+                  <td className="px-3 py-2 text-xs font-normal text-slate-500">
+                    base for the deductions below
+                  </td>
+                  <td className="px-3 py-2 text-right">
+                    <input
+                      name="mb_book_amount"
+                      type="number"
+                      min={0}
+                      step="any"
+                      className={`${inp} !w-40 !py-1 text-right`}
+                      value={mb}
+                      onChange={(e) => setMb(e.target.value)}
+                    />
+                  </td>
+                </tr>
                 {calc.rows.map((r) => (
                   <tr key={r.key} className="border-t border-slate-100">
                     <td className="px-3 py-2">{r.label}</td>
@@ -452,28 +548,23 @@ export default function TenderExtra({ t }: { t?: any }) {
                     {inr(calc.byCheque)}
                   </td>
                 </tr>
+                <tr className="border-t border-slate-100">
+                  <td className="px-3 py-2">Ext. T. AMT</td>
+                  <td className="px-3 py-2 text-slate-400">—</td>
+                  <td className="px-3 py-2 text-right">
+                    <input
+                      name="extension_time_amount"
+                      type="number"
+                      min={0}
+                      step="any"
+                      className={`${inp} !w-32 !py-1 text-right`}
+                      value={ext}
+                      onChange={(e) => setExt(e.target.value)}
+                    />
+                  </td>
+                </tr>
               </tbody>
             </table>
-          </div>
-          <div className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <F label="Extension time amount (₹)">
-              <input
-                name="extension_time_amount"
-                type="number"
-                min={0}
-                step="any"
-                className={inp}
-                defaultValue={t?.extension_time_amount ?? 0}
-              />
-            </F>
-            <F label="Withdrawal date">
-              <input
-                name="withdrawal_date"
-                type="date"
-                className={inp}
-                defaultValue={t?.withdrawal_date ?? ""}
-              />
-            </F>
           </div>
         </>
       )}

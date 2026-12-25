@@ -139,18 +139,6 @@ export default async function TenderPage({
               ["Tender value", t.tender_value ? inr(t.tender_value) : null],
             ]}
           />
-          {!dq && (
-            <KV
-              rows={[
-                ["Agreement amount", inr(t.agreement_amount ?? 0)],
-                ["EMD / security money", inr(t.emd_amount ?? 0)],
-                [
-                  "Additional performance security",
-                  inr(t.additional_performance_security ?? 0),
-                ],
-              ]}
-            />
-          )}
           <KV
             rows={[
               ["Result", qualLabel],
@@ -160,14 +148,54 @@ export default async function TenderPage({
                     ["Refund", "Not possible (LOE)"],
                   ] as [string, React.ReactNode][])
                 : []),
-              ...(t.qualification === "Disqualified"
+              ...(dq
                 ? ([
                     ["Refund amount", inr(t.refund_amount ?? 0)],
-                    ["Refund date", fmtDate(t.refund_date)],
+                    [
+                      "Refund date",
+                      t.refund_date ? fmtDate(t.refund_date) : null,
+                    ],
                   ] as [string, React.ReactNode][])
                 : []),
             ]}
           />
+          <div className={`grid gap-4 ${dq ? "" : "lg:grid-cols-2"}`}>
+            <div className="rounded-xl border-2 border-amber-300 bg-amber-50/60 p-4">
+              <div className="mb-2 text-sm font-semibold text-amber-900">
+                EMD
+              </div>
+              <KV
+                rows={[
+                  ["Amount", inr(t.emd_amount ?? 0)],
+                  ["Mode", t.emd_mode],
+                  ["Reference", t.emd_ref],
+                  ["Paid on", t.emd_date ? fmtDate(t.emd_date) : null],
+                  ["Status", t.emd_amount > 0 ? t.emd_status : null],
+                ]}
+              />
+            </div>
+            {!dq && (
+              <div className="rounded-xl border-2 border-sky-300 bg-sky-50/60 p-4">
+                <div className="mb-2 text-sm font-semibold text-sky-900">
+                  APG (Additional Performance Security)
+                </div>
+                <KV
+                  rows={[
+                    [
+                      "Amount",
+                      inr(
+                        t.apg_amount ?? t.additional_performance_security ?? 0,
+                      ),
+                    ],
+                    ["Mode", t.apg_mode],
+                    ["Reference", t.apg_ref],
+                    ["Paid on", t.apg_date ? fmtDate(t.apg_date) : null],
+                    ["Status", (t.apg_amount ?? 0) > 0 ? t.apg_status : null],
+                  ]}
+                />
+              </div>
+            )}
+          </div>
           {!dq && (
             <KV
               rows={[
@@ -186,17 +214,47 @@ export default async function TenderPage({
       </Card>
 
       {!dq && (
-        <Card title="Settlement and memo of payment" className="mb-6">
-          <KV
-            rows={[
-              [
-                "Settlement date",
-                t.settlement_date ? fmtDate(t.settlement_date) : null,
-              ],
-              ["Settlement amount", inr(t.settlement_amount ?? 0)],
-              ["MB Book amount", inr(t.mb_book_amount ?? 0)],
-            ]}
-          />
+        <Card
+          title={`Settlement${t.settlement_name ? " · " + t.settlement_name : ""} and memo of payment`}
+          className="mb-6"
+        >
+          <div className="grid gap-4 lg:grid-cols-2">
+            <div className="rounded-xl border-2 border-amber-300 bg-amber-50/60 p-4">
+              <div className="mb-2 text-sm font-semibold text-amber-900">
+                Settlement (EMD)
+              </div>
+              <KV
+                rows={[
+                  [
+                    "Date",
+                    (t.emd_settlement_date ?? t.settlement_date)
+                      ? fmtDate(t.emd_settlement_date ?? t.settlement_date)
+                      : null,
+                  ],
+                  [
+                    "Amount",
+                    inr(t.emd_settlement_amount ?? t.settlement_amount ?? 0),
+                  ],
+                ]}
+              />
+            </div>
+            <div className="rounded-xl border-2 border-sky-300 bg-sky-50/60 p-4">
+              <div className="mb-2 text-sm font-semibold text-sky-900">
+                Settlement (APG)
+              </div>
+              <KV
+                rows={[
+                  [
+                    "Date",
+                    t.apg_settlement_date
+                      ? fmtDate(t.apg_settlement_date)
+                      : null,
+                  ],
+                  ["Amount", inr(t.apg_settlement_amount ?? 0)],
+                ]}
+              />
+            </div>
+          </div>
           <div className="mt-4 max-w-xl overflow-x-auto">
             <table className="tbl">
               <thead>
@@ -207,6 +265,11 @@ export default async function TenderPage({
                 </tr>
               </thead>
               <tbody>
+                <tr className="font-semibold">
+                  <td>MB Book amount</td>
+                  <td className="num text-xs font-normal">base</td>
+                  <td className="num">{amt(t.mb_book_amount ?? 0)}</td>
+                </tr>
                 {memo.rows.map((r) => (
                   <tr key={r.key}>
                     <td>{r.label}</td>
@@ -226,28 +289,24 @@ export default async function TenderPage({
                     {memo.royalty ? amt(memo.royalty) : "—"}
                   </td>
                 </tr>
-              </tbody>
-              <tfoot>
-                <tr>
+                <tr className="font-semibold">
                   <td>By Cheque</td>
                   <td className="num text-xs font-normal">
                     after {amt(memo.deductions)} deductions
                   </td>
                   <td className="num">{amt(memo.byCheque)}</td>
                 </tr>
-              </tfoot>
+                <tr>
+                  <td>Ext. T. AMT</td>
+                  <td className="num">—</td>
+                  <td className="num">
+                    {t.extension_time_amount
+                      ? amt(t.extension_time_amount)
+                      : "—"}
+                  </td>
+                </tr>
+              </tbody>
             </table>
-          </div>
-          <div className="mt-4">
-            <KV
-              rows={[
-                ["Extension time amount", inr(t.extension_time_amount ?? 0)],
-                [
-                  "Withdrawal date",
-                  t.withdrawal_date ? fmtDate(t.withdrawal_date) : null,
-                ],
-              ]}
-            />
           </div>
         </Card>
       )}

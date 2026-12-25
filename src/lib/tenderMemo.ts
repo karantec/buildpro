@@ -1,7 +1,7 @@
 // Shared by the form (live preview), the server action (what gets saved) and the detail page.
 // Not a 'use server' file, so it can export constants and plain functions.
 export const RATE_TYPES = ['Above', 'Below', 'At Par'] as const;
-export const PAYMENT_DURATIONS = ['6 months', '1 year', '2 years', '3 years', '5 years'] as const;
+export const PAYMENT_DURATIONS = ['6 months', '1 year', '2 years', '3 years', '5 years', '7 years'] as const;
 export const QUALIFICATIONS = [
   { value: 'Pending', label: 'Pending' },
   { value: 'LOE', label: 'LOE (Letter of Extension)' },

@@ -31,6 +31,19 @@ export default function TenderForm({ t }: { t?: any }) {
           className="lg:col-span-3"
         />
         <Field
+          label="Tender agency name"
+          name="agency_name"
+          defaultValue={t?.agency_name}
+          className="lg:col-span-2"
+        />
+        <TextAreaField
+          label="Tender agency address"
+          name="agency_address"
+          rows={2}
+          defaultValue={t?.agency_address}
+          className="lg:col-span-2"
+        />
+        <Field
           label="Department / client"
           name="department"
           defaultValue={t?.department}
