@@ -36,25 +36,22 @@ const H = ({ children }: { children: React.ReactNode }) => (
   <h3 className="mb-3 mt-6 text-sm font-semibold text-slate-700">{children}</h3>
 );
 
-// Qualification choices, each with its own colour (full class names so Tailwind keeps them).
+// Qualification dropdown: the box is coloured to match the chosen result.
 const QUAL = [
   {
     value: "Pending",
     label: "Pending",
-    on: "border-slate-600 bg-slate-600 text-white",
-    off: "border-slate-300 bg-white text-slate-600 hover:bg-slate-50",
+    cls: "border-slate-400 bg-slate-50 text-slate-700",
   },
   {
     value: "LOE",
-    label: "LOE (Letter of Extension)",
-    on: "border-emerald-600 bg-emerald-600 text-white",
-    off: "border-emerald-300 bg-emerald-50 text-emerald-700 hover:bg-emerald-100",
+    label: "Qualify",
+    cls: "border-emerald-500 bg-emerald-50 text-emerald-800",
   },
   {
     value: "Disqualified",
-    label: "Disqualified",
-    on: "border-red-600 bg-red-600 text-white",
-    off: "border-red-300 bg-red-50 text-red-700 hover:bg-red-100",
+    label: "Disqualify",
+    cls: "border-red-500 bg-red-50 text-red-800",
   },
 ] as const;
 
@@ -177,6 +174,10 @@ export default function TenderExtra({ t }: { t?: any }) {
       setMemo((s) => ({ ...s, [k]: e.target.value }));
   const [ext, setExt] = useState(String(t?.extension_time_amount ?? 0));
 
+  const [extWd, setExtWd] = useState(
+    String(t?.extension_withdrawal_amount ?? 0),
+  );
+
   const dq = qual === "Disqualified";
   const value = tenderValue(n(est), rateType, n(ratePct));
   const calc = memoOfPayment(n(mb), {
@@ -192,27 +193,21 @@ export default function TenderExtra({ t }: { t?: any }) {
   return (
     <>
       <H>Qualification</H>
-      <div
-        className="flex flex-wrap gap-2"
-        role="radiogroup"
-        aria-label="Qualification"
-      >
-        {QUAL.map((q) => (
-          <label
-            key={q.value}
-            className={`cursor-pointer rounded-full border-2 px-4 py-1.5 text-sm font-semibold transition ${qual === q.value ? q.on : q.off}`}
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <F label="Qualify / Disqualify">
+          <select
+            name="qualification"
+            className={`${inp} font-semibold ${QUAL.find((q) => q.value === qual)?.cls ?? ""}`}
+            value={qual}
+            onChange={(e) => setQual(e.target.value)}
           >
-            <input
-              type="radio"
-              name="qualification"
-              value={q.value}
-              checked={qual === q.value}
-              onChange={() => setQual(q.value)}
-              className="sr-only"
-            />
-            {q.label}
-          </label>
-        ))}
+            {QUAL.map((q) => (
+              <option key={q.value} value={q.value}>
+                {q.label}
+              </option>
+            ))}
+          </select>
+        </F>
       </div>
       {qual === "LOE" && (
         <div className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -261,83 +256,83 @@ export default function TenderExtra({ t }: { t?: any }) {
         </div>
       )}
 
-      <H>Rate and estimated cost</H>
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <F label="Estimated cost (₹)">
-          <input
-            name="estimated_cost"
-            type="number"
-            min={0}
-            step="any"
-            className={inp}
-            value={est}
-            onChange={(e) => setEst(e.target.value)}
-          />
-        </F>
-        <F label="Rate">
-          <select
-            name="rate_type"
-            className={inp}
-            value={rateType}
-            onChange={(e) => setRateType(e.target.value)}
-          >
-            {RATE_TYPES.map((r) => (
-              <option key={r} value={r}>
-                {r}
-              </option>
-            ))}
-          </select>
-        </F>
-        <F label="Percentage value (%)">
-          <input
-            name="rate_pct"
-            type="number"
-            min={0}
-            step="any"
-            className={inp}
-            disabled={rateType === "At Par"}
-            value={rateType === "At Par" ? "0" : ratePct}
-            onChange={(e) => setRatePct(e.target.value)}
-          />
-        </F>
-        <div className="rounded-lg bg-slate-50 px-3 py-2">
-          <div className="text-xs text-slate-500">
-            Tender value (
-            {rateType === "At Par"
-              ? "at par"
-              : `${ratePct || 0}% ${rateType.toLowerCase()}`}
-            )
-          </div>
-          <div className="text-base font-semibold">{inr(value)}</div>
-        </div>
-      </div>
-
-      <H>EMD and APG</H>
-      <div className={`grid gap-4 ${dq ? "" : "lg:grid-cols-2"}`}>
-        <MoneyCard
-          tone="emd"
-          title="Earnest Money Deposit"
-          sub="(security money)"
-          p="emd"
-          t={t}
-          amountDefault={t?.emd_amount ?? 0}
-        />
-        {!dq && (
-          <MoneyCard
-            tone="apg"
-            title="Additional Performance Security"
-            sub="(APG)"
-            p="apg"
-            t={t}
-            amountDefault={
-              t?.apg_amount ?? t?.additional_performance_security ?? 0
-            }
-          />
-        )}
-      </div>
-
       {!dq && (
         <>
+          <H>Rate and estimated cost</H>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <F label="Estimated cost (₹)">
+              <input
+                name="estimated_cost"
+                type="number"
+                min={0}
+                step="any"
+                className={inp}
+                value={est}
+                onChange={(e) => setEst(e.target.value)}
+              />
+            </F>
+            <F label="Rate">
+              <select
+                name="rate_type"
+                className={inp}
+                value={rateType}
+                onChange={(e) => setRateType(e.target.value)}
+              >
+                {RATE_TYPES.map((r) => (
+                  <option key={r} value={r}>
+                    {r}
+                  </option>
+                ))}
+              </select>
+            </F>
+            <F label="Percentage value (%)">
+              <input
+                name="rate_pct"
+                type="number"
+                min={0}
+                step="any"
+                className={inp}
+                disabled={rateType === "At Par"}
+                value={rateType === "At Par" ? "0" : ratePct}
+                onChange={(e) => setRatePct(e.target.value)}
+              />
+            </F>
+            <div className="rounded-lg bg-slate-50 px-3 py-2">
+              <div className="text-xs text-slate-500">
+                Tender value (
+                {rateType === "At Par"
+                  ? "at par"
+                  : `${ratePct || 0}% ${rateType.toLowerCase()}`}
+                )
+              </div>
+              <div className="text-base font-semibold">{inr(value)}</div>
+            </div>
+          </div>
+
+          <H>EMD and APG</H>
+          <div className={`grid gap-4 ${dq ? "" : "lg:grid-cols-2"}`}>
+            <MoneyCard
+              tone="emd"
+              title="Earnest Money Deposit"
+              sub="(security money)"
+              p="emd"
+              t={t}
+              amountDefault={t?.emd_amount ?? 0}
+            />
+            {!dq && (
+              <MoneyCard
+                tone="apg"
+                title="Additional Performance Security"
+                sub="(APG)"
+                p="apg"
+                t={t}
+                amountDefault={
+                  t?.apg_amount ?? t?.additional_performance_security ?? 0
+                }
+              />
+            )}
+          </div>
+
           <H>Work order</H>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <F label="Work order no.">
@@ -386,15 +381,6 @@ export default function TenderExtra({ t }: { t?: any }) {
           </div>
 
           <H>Settlement</H>
-          <div className="mb-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <F label="Settlement name">
-              <input
-                name="settlement_name"
-                className={inp}
-                defaultValue={t?.settlement_name ?? ""}
-              />
-            </F>
-          </div>
           <div className="grid gap-4 lg:grid-cols-2">
             <div className="rounded-xl border-2 border-amber-300 bg-amber-50/60 p-4">
               <div className="mb-3 text-sm font-semibold text-amber-900">
@@ -458,28 +444,28 @@ export default function TenderExtra({ t }: { t?: any }) {
               (on MB Book amount)
             </span>
           </H>
-          <div className="overflow-x-auto rounded-lg border border-slate-200">
-            <table className="w-full text-sm">
+          <div className="max-w-2xl overflow-x-auto rounded-xl border-2 border-indigo-400 shadow-[0_0_14px_rgba(99,102,241,0.45)]">
+            <table className="w-full text-xs">
               <thead className="bg-slate-50 text-left text-xs text-slate-500">
                 <tr>
-                  <th className="px-3 py-2">Memo of payment</th>
-                  <th className="px-3 py-2">Rate</th>
-                  <th className="px-3 py-2 text-right">Value</th>
+                  <th className="px-2 py-1">Memo of payment</th>
+                  <th className="px-2 py-1">Rate</th>
+                  <th className="px-2 py-1 text-right">Value</th>
                 </tr>
               </thead>
               <tbody>
                 <tr className="bg-slate-50 font-semibold">
-                  <td className="px-3 py-2">MB Book amount (₹)</td>
-                  <td className="px-3 py-2 text-xs font-normal text-slate-500">
+                  <td className="px-2 py-1">MB Book amount (₹)</td>
+                  <td className="px-2 py-1 text-xs font-normal text-slate-500">
                     base for the deductions below
                   </td>
-                  <td className="px-3 py-2 text-right">
+                  <td className="px-2 py-1 text-right">
                     <input
                       name="mb_book_amount"
                       type="number"
                       min={0}
                       step="any"
-                      className={`${inp} !w-40 !py-1 text-right`}
+                      className={`${inp} !w-32 !py-0.5 !text-xs text-right`}
                       value={mb}
                       onChange={(e) => setMb(e.target.value)}
                     />
@@ -487,8 +473,8 @@ export default function TenderExtra({ t }: { t?: any }) {
                 </tr>
                 {calc.rows.map((r) => (
                   <tr key={r.key} className="border-t border-slate-100">
-                    <td className="px-3 py-2">{r.label}</td>
-                    <td className="px-3 py-2">
+                    <td className="px-2 py-1">{r.label}</td>
+                    <td className="px-2 py-1">
                       <div className="flex items-center gap-1">
                         (
                         <input
@@ -497,67 +483,67 @@ export default function TenderExtra({ t }: { t?: any }) {
                           min={0}
                           max={100}
                           step="any"
-                          className={`${inp} !w-20 !py-1`}
+                          className={`${inp} !w-16 !py-0.5 !text-xs`}
                           value={memo[r.key]}
                           onChange={setM(r.key)}
                         />
                         %)
                       </div>
                     </td>
-                    <td className="px-3 py-2 text-right">{inr(r.amount)}</td>
+                    <td className="px-2 py-1 text-right">{inr(r.amount)}</td>
                   </tr>
                 ))}
                 <tr className="border-t border-slate-100">
-                  <td className="px-3 py-2">S.FEE.</td>
-                  <td className="px-3 py-2 text-slate-400">—</td>
-                  <td className="px-3 py-2 text-right">
+                  <td className="px-2 py-1">S.FEE.</td>
+                  <td className="px-2 py-1 text-slate-400">—</td>
+                  <td className="px-2 py-1 text-right">
                     <input
                       name="memo_s_fee"
                       type="number"
                       min={0}
                       step="any"
-                      className={`${inp} !w-32 !py-1 text-right`}
+                      className={`${inp} !w-32 !py-0.5 !text-xs text-right`}
                       value={memo.s_fee}
                       onChange={setM("s_fee")}
                     />
                   </td>
                 </tr>
                 <tr className="border-t border-slate-100">
-                  <td className="px-3 py-2">ROYALTY</td>
-                  <td className="px-3 py-2 text-slate-400">—</td>
-                  <td className="px-3 py-2 text-right">
+                  <td className="px-2 py-1">ROYALTY</td>
+                  <td className="px-2 py-1 text-slate-400">—</td>
+                  <td className="px-2 py-1 text-right">
                     <input
                       name="memo_royalty"
                       type="number"
                       min={0}
                       step="any"
-                      className={`${inp} !w-32 !py-1 text-right`}
+                      className={`${inp} !w-32 !py-0.5 !text-xs text-right`}
                       value={memo.royalty}
                       onChange={setM("royalty")}
                     />
                   </td>
                 </tr>
                 <tr className="border-t border-slate-200 bg-slate-50 font-semibold">
-                  <td className="px-3 py-2">By Cheque</td>
-                  <td className="px-3 py-2 text-xs font-normal text-slate-500">
+                  <td className="px-2 py-1">By Cheque</td>
+                  <td className="px-2 py-1 text-xs font-normal text-slate-500">
                     MB amount − deductions ({inr(calc.deductions)})
                   </td>
                   <td
-                    className={`px-3 py-2 text-right ${calc.byCheque < 0 ? "text-red-600" : ""}`}
+                    className={`px-2 py-1 text-right ${calc.byCheque < 0 ? "text-red-600" : ""}`}
                   >
                     {inr(calc.byCheque)}
                   </td>
                 </tr>
                 <tr className="border-t border-slate-100">
-                  <td className="px-3 py-2">Ext. T. AMT</td>
-                  <td className="px-3 py-2 text-slate-400">—</td>
-                  <td className="px-3 py-2 text-right">
+                  <td className="px-2 py-1">Ext. T. AMT</td>
+                  <td className="px-2 py-1 text-slate-400">—</td>
+                  <td className="px-2 py-1 text-right">
                     <input
                       name="extension_time_amount"
                       type="number"
                       min={0}
                       step="any"
-                      className={`${inp} !w-32 !py-1 text-right`}
+                      className={`${inp} !w-32 !py-0.5 !text-xs text-right`}
                       value={ext}
                       onChange={(e) => setExt(e.target.value)}
                     />
@@ -565,6 +551,39 @@ export default function TenderExtra({ t }: { t?: any }) {
                 </tr>
               </tbody>
             </table>
+          </div>
+
+          <H>Extension amount withdrawal</H>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <F label="Withdrawal date">
+              <input
+                name="extension_withdrawal_date"
+                type="date"
+                className={inp}
+                defaultValue={t?.extension_withdrawal_date ?? ""}
+              />
+            </F>
+            <F label="Withdrawal amount (₹)">
+              <input
+                name="extension_withdrawal_amount"
+                type="number"
+                min={0}
+                step="any"
+                className={inp}
+                value={extWd}
+                onChange={(e) => setExtWd(e.target.value)}
+              />
+            </F>
+          </div>
+          <div className="mt-4">
+            <F label="Notes">
+              <textarea
+                name="notes"
+                rows={2}
+                className={inp}
+                defaultValue={t?.notes ?? ""}
+              />
+            </F>
           </div>
         </>
       )}

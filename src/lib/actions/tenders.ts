@@ -21,14 +21,16 @@ export async function saveTender(_p: ActionState, fd: FormData): Promise<ActionS
   if (!QUALIFICATIONS.some((q) => q.value === qualification)) return fail('Invalid qualification.');
   // Disqualified: only the EMD refund applies. APG, work order, settlement and memo are cleared.
   const dq = qualification === 'Disqualified';
+  const existing = id ? await byId<any>('tenders', id) : null;
   const m = (k: string) => Math.max(0, num(fd, k));
   const mm = (k: string) => (dq ? 0 : m(k));
   const only = (k: string) => (dq ? '' : str(fd, k));
 
   const dates: Record<string, string> = {
-    submission_date: str(fd, 'submission_date'), opening_date: str(fd, 'opening_date'), emd_date: str(fd, 'emd_date'), refund_date: dq ? str(fd, 'refund_date') : '',
+    submission_date: str(fd, 'submission_date'), opening_date: str(fd, 'opening_date'), emd_date: dq ? '' : str(fd, 'emd_date'), refund_date: dq ? str(fd, 'refund_date') : '',
     apg_date: only('apg_date'), work_order_date: only('work_order_date'), start_date: only('start_date'), expiry_date: only('expiry_date'),
     emd_settlement_date: only('emd_settlement_date'), apg_settlement_date: only('apg_settlement_date'),
+    extension_withdrawal_date: only('extension_withdrawal_date'),
   };
   for (const v of Object.values(dates)) if (v && !isDate(v)) return fail('Enter valid dates.');
   if (dates.start_date && dates.expiry_date && dates.expiry_date < dates.start_date) return fail('Expiry date must be on or after the start date.');
@@ -39,6 +41,7 @@ export async function saveTender(_p: ActionState, fd: FormData): Promise<ActionS
   const ratePct = rateType === 'At Par' ? 0 : num(fd, 'rate_pct');
   if (ratePct < 0 || (rateType === 'Below' && ratePct > 100)) return fail('Enter a valid percentage.');
   const estimated = m('estimated_cost');
+  const knownEmd = existing?.emd_amount ?? 0; // when Disqualified the EMD box is hidden, so the saved EMD is used
 
   // EMD and APG share the same fields
   const emd = m('emd_amount');
@@ -53,11 +56,16 @@ export async function saveTender(_p: ActionState, fd: FormData): Promise<ActionS
     if (num(fd, 'refund_amount') > 0) return fail('Refund is not possible once the tender is qualified (LOE).');
   } else if (dq) {
     refundAmt = m('refund_amount');
-    if (refundAmt > emd) return fail('Refund amount cannot be more than the EMD.');
+    if (knownEmd > 0 && refundAmt > knownEmd) return fail('Refund amount cannot be more than the EMD.');
     if (refundAmt > 0 && !dates.refund_date) return fail('Enter the refund date.');
     refundDate = refundAmt > 0 ? dates.refund_date : null;
   }
-  const emdStatus = refundAmt > 0 ? 'Refunded' : keep('emd_status', emd);
+  const emdStatus = refundAmt > 0 && knownEmd > 0 ? 'Refunded' : keep('emd_status', emd);
+
+  const extension = mm('extension_time_amount');
+  const withdrawal = mm('extension_withdrawal_amount');
+  if (withdrawal > extension) return fail('Withdrawal amount cannot be more than the extension amount.');
+  if (withdrawal > 0 && !dates.extension_withdrawal_date) return fail('Enter the withdrawal date.');
 
   const duration = only('payment_duration');
   if (duration && !(PAYMENT_DURATIONS as readonly string[]).includes(duration)) return fail('Select a valid payment duration.');
@@ -77,22 +85,29 @@ export async function saveTender(_p: ActionState, fd: FormData): Promise<ActionS
   const p = {
     tender_no: tenderNo, name, department: nul(str(fd, 'department')), location: nul(str(fd, 'location')),
     agency_name: nul(str(fd, 'agency_name')), agency_address: nul(str(fd, 'agency_address')),
-    estimated_cost: estimated, rate_type: rateType, rate_pct: ratePct, tender_value: tenderValue(estimated, rateType, ratePct),
     qualification, loe_value: loeValue, refund_amount: refundAmt, refund_date: refundDate, emd_refund_date: refundDate,
-    emd_amount: emd, emd_mode: nul(str(fd, 'emd_mode')), emd_ref: nul(str(fd, 'emd_ref')), emd_date: nul(dates.emd_date), emd_status: emdStatus,
     apg_amount: apg, apg_mode: dq ? null : nul(str(fd, 'apg_mode')), apg_ref: dq ? null : nul(str(fd, 'apg_ref')), apg_date: nul(dates.apg_date), apg_status: keep('apg_status', apg),
     work_order_no: dq ? null : nul(str(fd, 'work_order_no')), work_order_date: nul(dates.work_order_date), start_date: nul(dates.start_date), expiry_date: nul(dates.expiry_date),
     payment_duration: nul(duration),
-    settlement_name: dq ? null : nul(str(fd, 'settlement_name')),
     emd_settlement_date: nul(dates.emd_settlement_date), emd_settlement_amount: mm('emd_settlement_amount'),
     apg_settlement_date: nul(dates.apg_settlement_date), apg_settlement_amount: mm('apg_settlement_amount'),
-    mb_book_amount: mbBook, memo, by_cheque: calc.byCheque, extension_time_amount: mm('extension_time_amount'),
-    submission_date: nul(dates.submission_date), opening_date: nul(dates.opening_date), notes: nul(str(fd, 'notes')),
+    mb_book_amount: mbBook, memo, by_cheque: calc.byCheque, extension_time_amount: extension,
+    extension_withdrawal_date: nul(dates.extension_withdrawal_date), extension_withdrawal_amount: withdrawal,
+    submission_date: nul(dates.submission_date), opening_date: nul(dates.opening_date),
   };
+  // Disqualified: the rate, EMD and notes boxes are hidden, so keep whatever was saved before.
+  const rateEmd = dq
+    ? (refundAmt > 0 && knownEmd > 0 ? { emd_status: 'Refunded' } : {})
+    : {
+        estimated_cost: estimated, rate_type: rateType, rate_pct: ratePct, tender_value: tenderValue(estimated, rateType, ratePct),
+        emd_amount: emd, emd_mode: nul(str(fd, 'emd_mode')), emd_ref: nul(str(fd, 'emd_ref')), emd_date: nul(dates.emd_date), emd_status: emdStatus,
+        notes: nul(str(fd, 'notes')),
+      };
+  const defaults = { estimated_cost: 0, rate_type: 'At Par', rate_pct: 0, tender_value: 0, emd_amount: 0, emd_status: 'None', notes: null };
   let tid = id;
   try {
-    if (id) await updateOne('tenders', id, p);
-    else tid = await insert('tenders', { ...p, our_quote: 0, status: 'Draft', project_id: null, bidders: [] });
+    if (id) await updateOne('tenders', id, { ...p, ...rateEmd });
+    else tid = await insert('tenders', { ...defaults, ...p, ...rateEmd, our_quote: 0, status: 'Draft', project_id: null, bidders: [] });
   } catch (e) {
     return fail(uniqueError(e, 'A tender with this number already exists.') ?? 'Could not save the tender.');
   }
