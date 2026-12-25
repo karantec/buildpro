@@ -523,17 +523,6 @@ export default function TenderExtra({ t }: { t?: any }) {
                     />
                   </td>
                 </tr>
-                <tr className="border-t border-slate-200 bg-slate-50 font-semibold">
-                  <td className="px-2 py-1">By Cheque</td>
-                  <td className="px-2 py-1 text-xs font-normal text-slate-500">
-                    MB amount − deductions ({inr(calc.deductions)})
-                  </td>
-                  <td
-                    className={`px-2 py-1 text-right ${calc.byCheque < 0 ? "text-red-600" : ""}`}
-                  >
-                    {inr(calc.byCheque)}
-                  </td>
-                </tr>
                 <tr className="border-t border-slate-100">
                   <td className="px-2 py-1">Ext. T. AMT</td>
                   <td className="px-2 py-1 text-slate-400">—</td>
@@ -547,6 +536,17 @@ export default function TenderExtra({ t }: { t?: any }) {
                       value={ext}
                       onChange={(e) => setExt(e.target.value)}
                     />
+                  </td>
+                </tr>
+                <tr className="border-t border-slate-200 bg-slate-50 font-semibold">
+                  <td className="px-2 py-1">By Cheque</td>
+                  <td className="px-2 py-1 text-xs font-normal text-slate-500">
+                    MB amount − deductions ({inr(calc.deductions)})
+                  </td>
+                  <td
+                    className={`px-2 py-1 text-right ${calc.byCheque < 0 ? "text-red-600" : ""}`}
+                  >
+                    {inr(calc.byCheque)}
                   </td>
                 </tr>
               </tbody>

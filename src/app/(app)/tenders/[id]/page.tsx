@@ -300,13 +300,6 @@ export default async function TenderPage({
                     {memo.royalty ? amt(memo.royalty) : "—"}
                   </td>
                 </tr>
-                <tr className="font-semibold">
-                  <td>By Cheque</td>
-                  <td className="num text-xs font-normal">
-                    after {amt(memo.deductions)} deductions
-                  </td>
-                  <td className="num">{amt(memo.byCheque)}</td>
-                </tr>
                 <tr>
                   <td>Ext. T. AMT</td>
                   <td className="num">—</td>
@@ -315,6 +308,13 @@ export default async function TenderPage({
                       ? amt(t.extension_time_amount)
                       : "—"}
                   </td>
+                </tr>
+                <tr className="font-semibold">
+                  <td>By Cheque</td>
+                  <td className="num text-xs font-normal">
+                    after {amt(memo.deductions)} deductions
+                  </td>
+                  <td className="num">{amt(memo.byCheque)}</td>
                 </tr>
               </tbody>
             </table>
