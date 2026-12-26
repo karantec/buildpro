@@ -523,6 +523,17 @@ export default function TenderExtra({ t }: { t?: any }) {
                     />
                   </td>
                 </tr>
+                <tr className="border-t border-slate-200 bg-slate-50 font-semibold">
+                  <td className="px-2 py-1">By Cheque</td>
+                  <td className="px-2 py-1 text-xs font-normal text-slate-500">
+                    MB amount − deductions ({inr(calc.deductions)})
+                  </td>
+                  <td
+                    className={`px-2 py-1 text-right ${calc.byCheque < 0 ? "text-red-600" : ""}`}
+                  >
+                    {inr(calc.byCheque)}
+                  </td>
+                </tr>
                 <tr className="border-t border-slate-100">
                   <td className="px-2 py-1">Ext. T. AMT</td>
                   <td className="px-2 py-1 text-slate-400">—</td>
@@ -538,43 +549,34 @@ export default function TenderExtra({ t }: { t?: any }) {
                     />
                   </td>
                 </tr>
-                <tr className="border-t border-slate-200 bg-slate-50 font-semibold">
-                  <td className="px-2 py-1">By Cheque</td>
-                  <td className="px-2 py-1 text-xs font-normal text-slate-500">
-                    MB amount − deductions ({inr(calc.deductions)})
+                <tr className="border-t border-slate-100">
+                  <td className="px-2 py-1">Ext. T. withdrawal</td>
+                  <td className="px-2 py-1">
+                    <input
+                      name="extension_withdrawal_date"
+                      type="date"
+                      aria-label="Withdrawal date"
+                      className={`${inp} !w-36 !py-0.5 !text-xs`}
+                      defaultValue={t?.extension_withdrawal_date ?? ""}
+                    />
                   </td>
-                  <td
-                    className={`px-2 py-1 text-right ${calc.byCheque < 0 ? "text-red-600" : ""}`}
-                  >
-                    {inr(calc.byCheque)}
+                  <td className="px-2 py-1 text-right">
+                    <input
+                      name="extension_withdrawal_amount"
+                      type="number"
+                      min={0}
+                      step="any"
+                      aria-label="Withdrawal amount"
+                      className={`${inp} !w-32 !py-0.5 !text-xs text-right`}
+                      value={extWd}
+                      onChange={(e) => setExtWd(e.target.value)}
+                    />
                   </td>
                 </tr>
               </tbody>
             </table>
           </div>
 
-          <H>Extension amount withdrawal</H>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <F label="Withdrawal date">
-              <input
-                name="extension_withdrawal_date"
-                type="date"
-                className={inp}
-                defaultValue={t?.extension_withdrawal_date ?? ""}
-              />
-            </F>
-            <F label="Withdrawal amount (₹)">
-              <input
-                name="extension_withdrawal_amount"
-                type="number"
-                min={0}
-                step="any"
-                className={inp}
-                value={extWd}
-                onChange={(e) => setExtWd(e.target.value)}
-              />
-            </F>
-          </div>
           <div className="mt-4">
             <F label="Notes">
               <textarea

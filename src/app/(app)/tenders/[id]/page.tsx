@@ -300,6 +300,13 @@ export default async function TenderPage({
                     {memo.royalty ? amt(memo.royalty) : "—"}
                   </td>
                 </tr>
+                <tr className="font-semibold">
+                  <td>By Cheque</td>
+                  <td className="num text-xs font-normal">
+                    after {amt(memo.deductions)} deductions
+                  </td>
+                  <td className="num">{amt(memo.byCheque)}</td>
+                </tr>
                 <tr>
                   <td>Ext. T. AMT</td>
                   <td className="num">—</td>
@@ -309,31 +316,21 @@ export default async function TenderPage({
                       : "—"}
                   </td>
                 </tr>
-                <tr className="font-semibold">
-                  <td>By Cheque</td>
-                  <td className="num text-xs font-normal">
-                    after {amt(memo.deductions)} deductions
+                <tr>
+                  <td>Ext. T. withdrawal</td>
+                  <td className="num">
+                    {t.extension_withdrawal_date
+                      ? fmtDate(t.extension_withdrawal_date)
+                      : "—"}
                   </td>
-                  <td className="num">{amt(memo.byCheque)}</td>
+                  <td className="num">
+                    {t.extension_withdrawal_amount
+                      ? amt(t.extension_withdrawal_amount)
+                      : "—"}
+                  </td>
                 </tr>
               </tbody>
             </table>
-          </div>
-          <div className="mt-4">
-            <div className="mb-2 text-sm font-semibold text-slate-700">
-              Extension amount withdrawal
-            </div>
-            <KV
-              rows={[
-                [
-                  "Date",
-                  t.extension_withdrawal_date
-                    ? fmtDate(t.extension_withdrawal_date)
-                    : null,
-                ],
-                ["Amount", inr(t.extension_withdrawal_amount ?? 0)],
-              ]}
-            />
           </div>
         </Card>
       )}
